@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Barcelona Nightlife — Top 50 Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <style>
+    html, body, #map { height: 100%; margin: 0; padding: 0; }
+    #map { height: calc(100vh - 70px); }
+    body { font-family: Arial, sans-serif; }
+    .topbar { height: 70px; padding: 10px; display:flex; align-items:center; gap:12px; background:#222; color:white; }
+    .btn { background:#fff; border-radius:6px; padding:6px 10px; cursor:pointer; }
+    .status { color:#ddd; font-size:14px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div style="font-weight:700">Barcelona — Top 50 Nightlife Map</div>
+    <button id="startBtn" class="btn">Geocode & Place Pins</button>
+    <button id="clearCache" class="btn">Clear cached coordinates</button>
+    <div class="status" id="status">Markers not placed yet.</div>
+  </div>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+  const venues = [
+    {"name":"Paradiso","category":"Cocktail Bar","address":"Carrer de Rera Palau 4, 08003 Barcelona","source":"paradiso.cat"},
+    {"name":"Sips Drinkery House","category":"Cocktail Bar","address":"C/ de Muntaner 108, 08036 Barcelona","source":"sips.barcelona"},
+    {"name":"Razzmatazz","category":"Nightclub / Live Music","address":"Carrer Almogàvers 122, 08018 Barcelona","source":"razzmatazz.com"},
+    {"name":"Opium Barcelona","category":"Nightclub / Beach","address":"Passeig Marítim de la Barceloneta, 34, 08003 Barcelona","source":"opiumbarcelona.com"},
+    {"name":"Pacha Barcelona","category":"Nightclub","address":"Carrer de Ramon Trias Fargas 2, 08005 Barcelona","source":"pachabarcelona.es"},
+    {"name":"INPUT High Fidelity Dance Club","category":"Nightclub / Techno","address":"Poble Espanyol, Montjuïc, Barcelona","source":"input-club.com"},
+    {"name":"Macarena Club","category":"Nightclub","address":"Carrer Nou de Sant Francesc, 5, 08002 Barcelona","source":"macarenaclub.com"},
+    {"name":"Nitsa Club (Sala Apolo)","category":"Nightclub / Live","address":"Carrer Nou de la Rambla 113, 08004 Barcelona","source":"sala-apolo.com"},
+    {"name":"Shôko","category":"Nightclub / Beach","address":"Passeig Marítim de la Barceloneta, 36, 08003 Barcelona","source":"shoko.es"},
+    {"name":"Otto Zutz","category":"Nightclub","address":"Carrer de Lincoln 17-19, 08006 Barcelona","source":"ottozutz.com"},
+    {"name":"Jamboree","category":"Jazz Club / Nightclub","address":"Plaça Reial, 17, 08002 Barcelona","source":"jamboreebarcelona.com"},
+    {"name":"Carpe Diem Club (CDLC)","category":"Beach Club / Nightclub","address":"Passeig Marítim de la Barceloneta, 32, 08003 Barcelona","source":"cdlc.com"},
+    {"name":"La Terrrazza","category":"Outdoor Club (seasonal)","address":"Poble Espanyol, Barcelona","source":"laterrazza.com"},
+    {"name":"Bling Bling","category":"Nightclub / VIP","address":"Carrer de Tuset, Barcelona","source":"local listings"},
+    {"name":"Sidecar","category":"Indie Club","address":"Plaça Reial 7, 08002 Barcelona","source":"sidecarbcn.com"},
+    {"name":"Moog","category":"Electronic Club","address":"Carrer de l'Arc de Sant Ramon del Call, 11, 08002 Barcelona","source":"moogbarcelona.com"},
+    {"name":"Sala Bikini","category":"Live Music Venue","address":"Avinguda Diagonal 547, 08029 Barcelona","source":"salabikini.com"},
+    {"name":"Bollocks Rock Bar","category":"Dive Bar","address":"Carrer Ample 46, 08002 Barcelona","source":"Yelp/TripAdvisor"},
+    {"name":"Nevermind Bar","category":"Dive Bar / Punk","address":"Carrer de Joaquín Costa 4, 08001 Barcelona","source":"local guides"},
+    {"name":"Bar Marsella","category":"Historic Bar / Absinthe","address":"Carrer de Sant Pau 65, 08001 Barcelona","source":"historic listings"},
+    {"name":"El Xampanyet","category":"Tapas / Vermut Bar","address":"Carrer de Montcada, 22, 08003 Barcelona","source":"local guides"},
+    {"name":"Bar Mut","category":"Restaurant / Wine Bar","address":"Carrer de Pau Claris 192, 08037 Barcelona","source":"local guides"},
+    {"name":"Dry Martini","category":"Classic Cocktail Bar","address":"Carrer d'Aribau, 162-166, 08036 Barcelona","source":"drymartinibcn.com"},
+    {"name":"Solange","category":"Cocktail Bar","address":"Eixample, Barcelona","source":"local guides"},
+    {"name":"Boca Chica","category":"Party Bar","address":"Passatge de la Concepció, 12, 08008 Barcelona","source":"local listings"},
+    {"name":"Two Schmucks","category":"Cocktail Bar","address":"Carrer de Joaquín Costa 52, 08001 Barcelona","source":"two-schmucks.com"},
+    {"name":"Moons Club","category":"Nightclub","address":"Carrer de Lepant 281, 08013 Barcelona","source":"nightlife guides"},
+    {"name":"Salmon Guru","category":"Cocktail Bar","address":"Carrer de Tamarit 85, 08015 Barcelona","source":"salmonguru.com"},
+    {"name":"Rocambolesc Bar","category":"Dessert Bar / Night Spot","address":"La Rambla area, Barcelona","source":"rocambolesc.com"},
+    {"name":"Freedonia (Sala Apolo room)","category":"Club / Live","address":"Carrer de Lleialtat 6, 08001 Barcelona","source":"sala-apolo.com"},
+    {"name":"Sala Apolo","category":"Live Music / Club","address":"Carrer Nou de la Rambla 113, 08004 Barcelona","source":"sala-apolo.com"},
+    {"name":"Las Ramblas Bars (cluster)","category":"Party Bars Cluster","address":"La Rambla, Ciutat Vella, Barcelona","source":"tourist guides"},
+    {"name":"Plaça Reial Bars (cluster)","category":"Bar Cluster","address":"Plaça Reial, 08002 Barcelona","source":"tourist guides"},
+    {"name":"Riviera Club / Sala Razzmatazz area","category":"Club Cluster","address":"Moll de la Fusta / Port Vell area, Barcelona","source":"local listings"},
+    {"name":"Sala Loft","category":"Club","address":"Barcelona","source":"nightlife directories"},
+    {"name":"Barri Gòtic Dive Bars (cluster)","category":"Dive Bars Cluster","address":"Barri Gòtic, Barcelona","source":"local guides"},
+    {"name":"Gràcia Bars (cluster)","category":"Local Bars Cluster","address":"Gràcia, Barcelona","source":"local guides"},
+    {"name":"Poble Sec Bars (cluster)","category":"Bars / Live","address":"Poble Sec, Barcelona","source":"barcelona-life.com"},
+    {"name":"Elrow (events)","category":"Event / Party","address":"Various venues, Barcelona","source":"elrow.com"},
+    {"name":"Latin / Salsa Spots (cluster)","category":"Latin / Salsa","address":"El Raval / Eixample areas, Barcelona","source":"local guides"},
+    {"name":"Rooftop Party Bars (cluster)","category":"Rooftop Bars","address":"Passeig de Gràcia area, Barcelona","source":"Time Out"},
+    {"name":"Marula Cafe","category":"Soul / Funk Club","address":"Carrer Nou de la Rambla, 17, 08001 Barcelona","source":"local listings"},
+    {"name":"Boadas Cocktails","category":"Historic Cocktail Bar","address":"C/ dels Tallers, 1, 08001 Barcelona","source":"boadas.com"},
+    {"name":"Luz de Gas","category":"Live Music / Club","address":"Carrer de Muntaner, 246, 08021 Barcelona","source":"luzdegas.com"},
+    {"name":"Heliogàbal","category":"Live Music Venue","address":"Carrer de Josep Anselm Clavé, 17, 08012 Barcelona","source":"heliogabal.com"},
+    {"name":"Belushi's Barcelona","category":"Bar / Live / Sports","address":"Plaça de Catalunya area, Barcelona","source":"belushis.com"}
+  ];
+
+  const map = L.map('map').setView([41.3851, 2.1734], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+
+  const statusEl = document.getElementById('status');
+  const startBtn = document.getElementById('startBtn');
+  const clearBtn = document.getElementById('clearCache');
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  async function geocode(address) {
+    const cacheKey = 'geo_cache_v1';
+    const cacheRaw = localStorage.getItem(cacheKey);
+    let cache = cacheRaw ? JSON.parse(cacheRaw) : {};
+
+    if (cache[address]) return cache[address];
+
+    const q = encodeURIComponent(address + ', Barcelona, Spain');
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${q}&limit=1`;
+    try {
+      const resp = await fetch(url, { headers: { 'Accept-Language': 'en' }});
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      if (data && data.length) {
+        const result = { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+        cache[address] = result;
+        localStorage.setItem(cacheKey, JSON.stringify(cache));
+        return result;
+      } else {
+        return null;
+      }
+    } catch (e) {
+      console.error('Geocode error', e);
+      return null;
+    }
+  }
+
+  function placeMarker(lat, lon, venue) {
+    const marker = L.marker([lat, lon]).addTo(map);
+    const html = `<b>${venue.name}</b><br>${venue.category}<br>${venue.address}<br><small>Source: ${venue.source}</small>`;
+    marker.bindPopup(html);
+  }
+
+  async function geocodeAll() {
+    startBtn.disabled = true;
+    statusEl.textContent = 'Starting geocoding... (will cache results in your browser)';
+    for (let i=0;i<venues.length;i++) {
+      const v = venues[i];
+      statusEl.textContent = `Geocoding (${i+1}/${venues.length}): ${v.name}`;
+      const cacheKey = 'geo_cache_v1';
+      const cacheRaw = localStorage.getItem(cacheKey);
+      let cache = cacheRaw ? JSON.parse(cacheRaw) : {};
+      let coords = cache[v.address] || cache[v.name] || null;
+      if (!coords) coords = await geocode(v.address || v.name);
+      if (!coords) coords = await geocode(v.name + ' Barcelona');
+      if (coords) {
+        placeMarker(coords.lat, coords.lon, v);
+      } else {
+        console.warn('No coords for', v.name);
+      }
+      await sleep(1100);
+    }
+    statusEl.textContent = 'Finished geocoding. Markers placed where found.';
+    startBtn.disabled = false;
+  }
+
+  function loadCachedMarkers() {
+    const cacheKey = 'geo_cache_v1';
+    const cacheRaw = localStorage.getItem(cacheKey);
+    if (!cacheRaw) return 0;
+    const cache = JSON.parse(cacheRaw);
+    let count = 0;
+    venues.forEach(v => {
+      const c = cache[v.address] || cache[v.name];
+      if (c) { placeMarker(c.lat, c.lon, v); count += 1; }
+    });
+    if (count) statusEl.textContent = `Loaded ${count} cached markers from previous run.`;
+    return count;
+  }
+
+  startBtn.addEventListener('click', geocodeAll);
+  clearBtn.addEventListener('click', () => { localStorage.removeItem('geo_cache_v1'); statusEl.textContent='Cache cleared.'; location.reload(); });
+
+  loadCachedMarkers();
+  </script>
+</body>
+</html>
